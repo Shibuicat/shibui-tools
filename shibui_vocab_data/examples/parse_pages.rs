@@ -1,23 +1,4 @@
-use shibui_vocab_data::utils::html_parser::{
-    cambridge_parser::CambridgeHtmlParser,
-    collins_parser::CollinsHtmlParser,
-    dictionary_com_parser::DictionaryComHtmlParser,
-    merriam_webster_parser::MerriamWebsterHtmlParser, oxford_parser::OxfordHtmlParser,
-    wiktionary_parser::WiktionaryHtmlParser, HtmlParser,
-};
-use shibui_vocab_data::scraper::WordDefinition;
-
-fn parse(source: &str, html: &str) -> anyhow::Result<WordDefinition> {
-    match source {
-        "merriam-webster" => MerriamWebsterHtmlParser.parse(html),
-        "dictionary-com" => DictionaryComHtmlParser.parse(html),
-        "collins" => CollinsHtmlParser.parse(html),
-        "cambridge" => CambridgeHtmlParser.parse(html),
-        "oxford" => OxfordHtmlParser.parse(html),
-        "wiktionary" => WiktionaryHtmlParser.parse(html),
-        other => anyhow::bail!("unknown source {other}"),
-    }
-}
+use shibui_vocab_data::utils::html_parser::parse_by_source;
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -32,7 +13,7 @@ fn main() {
     for path in paths {
         let name = path.file_stem().unwrap().to_string_lossy().to_string();
         let html = std::fs::read_to_string(&path).unwrap();
-        match parse(&source, &html) {
+        match parse_by_source(&source, &html) {
             Ok(definition) => {
                 parsed += 1;
                 std::fs::write(format!("{out}/{name}.json"), serde_json::to_string_pretty(&definition).unwrap()).unwrap();

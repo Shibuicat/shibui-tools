@@ -1,5 +1,6 @@
 use scraper::ElementRef;
 
+use super::collins_audio::audio_of;
 use super::html_dom::{child_elements, has_class, select_all, select_first, text_of, text_without};
 use crate::scraper::{Section, SectionItem, WordUsageExample};
 
@@ -45,9 +46,7 @@ fn run_on(entry: ElementRef) -> Option<SectionItem> {
             .filter(|example| !example.is_empty())
             .map(WordUsageExample::plain)
             .collect(),
-        audio: select_first(entry, "a.hwd_sound")
-            .and_then(|link| link.value().attr("data-src-mp3"))
-            .map(str::to_owned),
+        audio: audio_of(entry),
         ..SectionItem::new(text, None)
     })
 }

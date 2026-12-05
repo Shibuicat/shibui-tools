@@ -180,3 +180,58 @@ fn a_page_with_no_wrapper_around_its_entries_still_keeps_them_in_the_fragment() 
     assert!(fragment.contains("a viral disease"));
     assert_eq!(serde_json::to_value(&first).unwrap(), serde_json::to_value(&again).unwrap());
 }
+
+const S3: &str = "https://s3.us-east-1.amazonaws.com/com.idmgroup.hcd.media/sounds/hwd_sounds";
+
+fn page_with_audio(headword_audio: &str, form_audio: &str, derived_audio: &str) -> serde_json::Value {
+    let html = format!(
+        r#"<html><body><div class="dictionaries dictionary Eng_WNW"><div class="dictentry dictlink"><h2 class="h2_entry"><span class="orth">water</span></h2><div class="mini_h2"><span class="pron type-ipa">wɔtər<span class="ptr hwd_sound type-hwd_sound">{headword_audio}</span></span></div><div class="content definitions"><span class="form inflected_forms type-infl"><span class="orth">waters</span><span class="ptr hwd_sound type-hwd_sound">{form_audio}</span></span><div class="hom"><span class="gramGrp pos">noun</span><div class="sense"><div class="def">a clear liquid</div></div></div><div class="re sense"><span class="form type-drv"><span class="orth">waterer</span><span class="ptr hwd_sound type-hwd_sound">{derived_audio}</span></span></div></div></div></div></body></html>"#
+    );
+
+    serde_json::to_value(parse(&html).unwrap()).unwrap()
+}
+
+fn button(file: &str) -> String {
+    format!(r#"<button class="hwd_sound sound audio_play_button" data-src-mp3="{S3}/{file}"></button>"#)
+}
+
+fn anchor(file: &str, lang: &str) -> String {
+    format!(r#"<a class="hwd_sound sound audio_play_button" data-lang="{lang}" data-src-mp3="https://www.collinsdictionary.com/sounds/hwd_sounds/{file}"></a>"#)
+}
+
+#[test]
+fn audio_on_buttons_is_read_for_the_headword_the_forms_and_the_derived_words() {
+    let definition = page_with_audio(&button("en_us_water.mp3"), &button("en_us_waters.mp3"), &button("en_us_waterer.mp3"));
+
+    assert_eq!(definition["classes"][0]["pronunciations"][0]["link"], format!("{S3}/en_us_water.mp3"));
+    assert_eq!(definition["classes"][0]["pronunciations"][0]["region"], "US");
+    assert_eq!(definition["classes"][0]["forms"][0]["audio"], format!("{S3}/en_us_waters.mp3"));
+    assert_eq!(definition["sections"][0]["items"][0]["audio"], format!("{S3}/en_us_waterer.mp3"));
+}
+
+#[test]
+fn audio_links_to_the_collins_site_are_rewritten_to_the_storage_host() {
+    let definition = page_with_audio(&anchor("61154.mp3", "en_GB"), &anchor("61201.mp3", "en_GB"), &anchor("61227.mp3", "en_GB"));
+
+    assert_eq!(definition["classes"][0]["pronunciations"][0]["link"], format!("{S3}/61154.mp3"));
+    assert_eq!(definition["classes"][0]["forms"][0]["audio"], format!("{S3}/61201.mp3"));
+    assert_eq!(definition["sections"][0]["items"][0]["audio"], format!("{S3}/61227.mp3"));
+}
+
+#[test]
+fn the_region_comes_from_the_audio_file_name_and_not_from_the_language_attribute() {
+    let region = |audio: String| page_with_audio(&audio, "", "")["classes"][0]["pronunciations"][0]["region"].clone();
+
+    assert_eq!(region(anchor("en_us_water_2.mp3", "en_GB")), "US");
+    assert_eq!(region(anchor("EN-US-W0044060.mp3", "en_GB")), "US");
+    assert_eq!(region(anchor("en_gb_water.mp3", "en_GB")), "UK");
+    assert_eq!(region(button("EN-GB-W0044770.mp3")), "UK");
+    assert_eq!(region(button("27420.mp3")), "UK");
+}
+
+#[test]
+fn audio_in_another_language_is_not_a_pronunciation() {
+    let definition = page_with_audio(&anchor("fr_eau.mp3", "fr_FR"), "", "");
+
+    assert_eq!(definition["classes"][0]["pronunciations"].as_array().map_or(0, Vec::len), 0);
+}

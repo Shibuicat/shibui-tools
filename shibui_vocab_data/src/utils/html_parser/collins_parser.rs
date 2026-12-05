@@ -1,12 +1,13 @@
 use anyhow::{anyhow, bail};
 use scraper::{ElementRef, Html};
 
+use super::collins_audio::{audio_of, sounds_of};
 use super::collins_fragment::clean_entries;
 use super::collins_sections::sections_of;
 use super::collins_senses::{contexts_of, definition_of};
 use super::html_dom::{child_elements, has_class, select_all, select_first, text_of, text_without};
 use super::{HtmlParser, WordNotFoundError};
-use crate::scraper::{Class, Group, Region, WordClass, WordDefinition, WordForm, WordPronounce};
+use crate::scraper::{Class, Group, WordClass, WordDefinition, WordForm, WordPronounce};
 
 const NOT_FOUND_TEXT: &str = "Sorry, no results for";
 const WORD_SUGGESTION_PATH: &str = "/submission/";
@@ -218,23 +219,10 @@ fn pronunciations_of(block: ElementRef) -> Vec<WordPronounce> {
         return Vec::new();
     };
     let ipa = text_without(pron, &|part| has_class(part, "ptr") || has_class(part, "punctuation"));
-    select_all(pron, "a.hwd_sound")
+    sounds_of(pron)
         .into_iter()
-        .filter_map(|link| {
-            let region = match link.value().attr("data-lang")? {
-                "en_GB" => Region::UK,
-                "en_US" => Region::US,
-                _ => return None,
-            };
-            Some(WordPronounce { region, ipa: ipa.clone(), link: link.value().attr("data-src-mp3")?.to_owned() })
-        })
+        .map(|sound| WordPronounce { region: sound.region, ipa: ipa.clone(), link: sound.link })
         .collect()
-}
-
-fn audio_of(sound: ElementRef) -> Option<String> {
-    select_first(sound, "a.hwd_sound")
-        .and_then(|link| link.value().attr("data-src-mp3"))
-        .map(str::to_owned)
 }
 
 fn missing_blocks(root: ElementRef, html: &str) -> anyhow::Error {

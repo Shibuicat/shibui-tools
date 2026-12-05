@@ -1,6 +1,7 @@
 mod cambridge_senses;
 mod cambridge_sections;
 mod cambridge_terms;
+mod collins_audio;
 mod collins_fragment;
 pub mod collins_parser;
 mod collins_sections;
@@ -39,4 +40,16 @@ impl std::error::Error for WordNotFoundError {}
 pub trait HtmlParser {
     type Output;
     fn parse(&self, html_content: &str) -> anyhow::Result<Self::Output>;
+}
+
+pub fn parse_by_source(source: &str, html: &str) -> anyhow::Result<crate::scraper::WordDefinition> {
+    match source {
+        "cambridge" => cambridge_parser::CambridgeHtmlParser.parse(html),
+        "collins" => collins_parser::CollinsHtmlParser.parse(html),
+        "dictionary-com" => dictionary_com_parser::DictionaryComHtmlParser.parse(html),
+        "merriam-webster" => merriam_webster_parser::MerriamWebsterHtmlParser.parse(html),
+        "oxford" => oxford_parser::OxfordHtmlParser.parse(html),
+        "wiktionary" => wiktionary_parser::WiktionaryHtmlParser.parse(html),
+        other => anyhow::bail!("unknown source {other}"),
+    }
 }

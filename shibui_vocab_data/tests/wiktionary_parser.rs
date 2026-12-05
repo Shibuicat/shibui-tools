@@ -291,3 +291,80 @@ fn empty_list_items_and_the_colon_after_a_usage_label_do_not_reach_the_meanings(
     assert_eq!(meanings.len(), 1);
     assert_eq!(meanings[0]["explanation"], "To take action.");
 }
+
+fn pronounced(lines: &str) -> serde_json::Value {
+    let html = format!(
+        r#"<html><body><section><h2 id="English">English</h2>
+        <section><h3 id="Pronunciation">Pronunciation</h3><ul>{lines}</ul></section>
+        <section><h3 id="Noun">Noun</h3><p><span class="headword-line"><strong class="headword">act</strong></span></p>
+        <ol><li>To take action.</li></ol></section></section></body></html>"#
+    );
+    serde_json::to_value(parse(&html).unwrap()).unwrap()["classes"][0]["pronunciations"].clone()
+}
+
+fn audio_line(label: &str, file: &str) -> String {
+    format!(
+        r#"<li>Audio (<span class="usage-label-accent">{label}</span>):<table><tbody><tr><td><audio><source src="//upload.wikimedia.org/commons/{file}.mp3" type="audio/mpeg"></audio></td></tr></tbody></table></li>"#
+    )
+}
+
+fn regions_and_links(pronunciations: &serde_json::Value) -> Vec<(String, String)> {
+    pronunciations
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| (one["region"].as_str().unwrap().to_owned(), one["link"].as_str().unwrap().to_owned()))
+        .collect()
+}
+
+fn pair(region: &str, file: &str) -> (String, String) {
+    (region.to_owned(), format!("/commons/{file}.mp3"))
+}
+
+#[test]
+fn an_english_place_counts_as_uk_and_an_american_place_as_us() {
+    let england = pronounced(&audio_line("Southern England", "south"));
+    let new_england = pronounced(&audio_line("New England", "boston"));
+    let california = pronounced(&audio_line("Northern California", "norcal"));
+
+    assert_eq!(regions_and_links(&england), vec![pair("UK", "south")]);
+    assert_eq!(regions_and_links(&new_england), vec![pair("US", "boston")]);
+    assert_eq!(regions_and_links(&california), vec![pair("US", "norcal")]);
+}
+
+#[test]
+fn a_uk_or_us_line_wins_over_an_earlier_regional_one() {
+    let lines = [
+        audio_line("Southern England", "south"),
+        audio_line("California", "cal"),
+        audio_line("Received Pronunciation", "rp"),
+        audio_line("General American", "ga"),
+    ]
+    .concat();
+
+    assert_eq!(regions_and_links(&pronounced(&lines)), vec![pair("UK", "rp"), pair("US", "ga")]);
+}
+
+#[test]
+fn a_nested_line_uses_its_own_label_or_the_one_above_it() {
+    let canada = audio_line("Canada", "ca");
+    let american = audio_line("US", "us");
+    let unlabelled = r#"<li><audio><source src="//upload.wikimedia.org/commons/rp.mp3" type="audio/mpeg"></audio></li>"#;
+    let lines = format!(
+        r#"<li><span class="usage-label-accent">Received Pronunciation</span><ul>{unlabelled}</ul></li><li>Rhymes<ul>{canada}{american}</ul></li>"#
+    );
+
+    assert_eq!(regions_and_links(&pronounced(&lines)), vec![pair("UK", "rp"), pair("US", "us")]);
+}
+
+#[test]
+fn another_accent_gives_no_pronunciation() {
+    assert!(pronounced(&audio_line("Australia", "au")).as_array().map_or(true, |all| all.is_empty()));
+}
+
+#[test]
+fn a_rhyme_is_not_read_as_the_pronunciation() {
+    let lines = r#"<li>Rhymes: <span class="IPA">-ækt</span></li><li><span class="IPA">/ækt/</span></li>"#;
+
+    assert_eq!(pronounced(lines)[0]["ipa"], "/ækt/");
+}
