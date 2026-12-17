@@ -349,3 +349,34 @@ fn an_abbreviation_that_only_points_to_the_full_entry_is_not_found() {
 
     assert!(error.downcast_ref::<WordNotFoundError>().is_some());
 }
+
+#[test]
+fn collocations_keep_the_heading_they_were_listed_under() {
+    let definition = parse_fixture("scarce");
+
+    let items = section(&definition, "collocation")["items"].as_array().unwrap();
+    let pairs = items
+        .iter()
+        .map(|item| (item["label"].as_str().map(str::to_owned), item["text"].as_str().unwrap().to_owned()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        pairs,
+        vec![
+            (Some("verbs".to_owned()), "be".to_owned()),
+            (Some("verbs".to_owned()), "seem".to_owned()),
+            (Some("verbs".to_owned()), "become".to_owned()),
+            (Some("adverb".to_owned()), "extremely".to_owned()),
+            (Some("adverb".to_owned()), "fairly".to_owned()),
+            (Some("adverb".to_owned()), "very".to_owned()),
+        ]
+    );
+}
+
+#[test]
+fn collocations_keep_every_item_and_drop_the_ellipsis() {
+    let definition = parse_fixture("abandon");
+
+    let items = section(&definition, "collocation")["items"].as_array().unwrap();
+    assert!(items.iter().any(|item| item["text"] == "abandon somebody to their fate"));
+    assert!(!items.iter().any(|item| item["text"] == "…"));
+}

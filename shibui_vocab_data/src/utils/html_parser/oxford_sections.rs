@@ -210,12 +210,36 @@ fn paragraphs(unbox: ElementRef) -> Vec<SectionItem> {
 }
 
 fn collocations(unbox: ElementRef) -> Vec<SectionItem> {
-    select_all(unbox, "li")
+    let lists = select_all(unbox, "span.unbox, ul.collocs_list");
+    if lists.iter().all(|element| !has_class(*element, "collocs_list")) {
+        return select_all(unbox, "li")
+            .into_iter()
+            .map(|item| text_of(item))
+            .filter(|text| text != "…")
+            .map(plain)
+            .collect();
+    }
+
+    lists
         .into_iter()
-        .map(|item| text_of(item))
-        .filter(|text| text != "…")
-        .map(plain)
-        .collect()
+        .fold((None, vec![]), |(heading, mut items), element| {
+            if has_class(element, "collocs_list") {
+                items.extend(
+                    select_all(element, "li")
+                        .into_iter()
+                        .map(|item| text_of(item))
+                        .filter(|text| text != "…")
+                        .map(|text| SectionItem {
+                            label: heading.clone(),
+                            ..plain(text)
+                        }),
+                );
+                (heading, items)
+            } else {
+                (Some(text_of(element)).filter(|text| !text.is_empty()), items)
+            }
+        })
+        .1
 }
 
 fn extra_examples(unbox: ElementRef) -> Vec<SectionItem> {
