@@ -11,6 +11,7 @@ pub mod dictionary_com_parser;
 mod dictionary_com_sections;
 mod dictionary_com_senses;
 pub mod cambridge_parser;
+pub mod cambridge_vi_parser;
 mod html_dom;
 mod merriam_webster_fragment;
 pub mod merriam_webster_parser;
@@ -24,7 +25,9 @@ mod oxford_senses;
 mod wiktionary_fragment;
 mod wiktionary_pronunciation;
 mod wiktionary_senses;
+pub mod vdict_parser;
 pub mod wiktionary_parser;
+pub mod wiktionary_vi_parser;
 
 #[derive(Debug)]
 pub struct WordNotFoundError;
@@ -45,11 +48,14 @@ pub trait HtmlParser {
 pub fn parse_by_source(source: &str, html: &str) -> anyhow::Result<crate::scraper::WordDefinition> {
     match source {
         "cambridge" => cambridge_parser::CambridgeHtmlParser.parse(html),
+        "cambridge-vi" => cambridge_vi_parser::CambridgeViHtmlParser.parse(html),
         "collins" => collins_parser::CollinsHtmlParser.parse(html),
         "dictionary-com" => dictionary_com_parser::DictionaryComHtmlParser.parse(html),
         "merriam-webster" => merriam_webster_parser::MerriamWebsterHtmlParser.parse(html),
         "oxford" => oxford_parser::OxfordHtmlParser.parse(html),
         "wiktionary" => wiktionary_parser::WiktionaryHtmlParser.parse(html),
+        "vdict" => vdict_parser::VdictHtmlParser.parse(html),
+        "wiktionary-vi" => wiktionary_vi_parser::WiktionaryViHtmlParser.parse(html),
         other => anyhow::bail!("unknown source {other}"),
     }
 }

@@ -93,7 +93,7 @@ pub fn meaning_of(block: ElementRef) -> Option<WordExplanation> {
         return None;
     }
     let info = select_first(block, "span.def-info");
-    Some(WordExplanation {
+    let meaning = Some(WordExplanation {
         examples: examples_of(block),
         labels: info
             .map(labels_of)
@@ -106,7 +106,19 @@ pub fn meaning_of(block: ElementRef) -> Option<WordExplanation> {
         notes: info.map(notes_of).unwrap_or_default(),
         relations: relations_of(block),
         ..WordExplanation::new(explanation, Vec::new())
-    })
+    });
+    meaning.map(|meaning| vietnamese_headline(block, meaning))
+}
+
+fn vietnamese_headline(block: ElementRef, meaning: WordExplanation) -> WordExplanation {
+    match non_empty_text(select_first(block, "span.trans[lang=\"vi\"]")) {
+        Some(translation) => WordExplanation {
+            notes: std::iter::once(meaning.explanation.clone()).chain(meaning.notes.clone()).collect(),
+            explanation: translation,
+            ..meaning
+        },
+        None => meaning,
+    }
 }
 
 fn is_label_only(element: ElementRef) -> bool {

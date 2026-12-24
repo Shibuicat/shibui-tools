@@ -1,18 +1,23 @@
 pub mod cambridge_dictionary_scraper;
 pub use cambridge_dictionary_scraper::CambridgeDictionaryScraper;
 use serde::Serialize;
-pub mod tratu_coviet;
+pub mod cambridge_vi_scraper;
 pub mod collins_scraper;
 pub mod dictionary_com_scraper;
 pub mod merriam_webster_scraper;
 pub mod oxford_scraper;
 pub mod page_scraper;
+pub mod vdict_scraper;
 pub mod wiktionary_scraper;
+pub mod wiktionary_vi_scraper;
+pub use cambridge_vi_scraper::CambridgeViScraper;
 pub use collins_scraper::CollinsScraper;
 pub use dictionary_com_scraper::DictionaryComScraper;
 pub use merriam_webster_scraper::MerriamWebsterScraper;
 pub use oxford_scraper::OxfordScraper;
+pub use vdict_scraper::VdictScraper;
 pub use wiktionary_scraper::WiktionaryScraper;
+pub use wiktionary_vi_scraper::WiktionaryViScraper;
 
 use std::future::Future;
 

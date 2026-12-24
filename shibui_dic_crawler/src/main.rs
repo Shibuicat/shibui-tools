@@ -5,7 +5,7 @@ use std::sync::Arc;
 use axum::{routing::get, Router};
 use shibui_vocab_data::lookup_queue::{LookupBackend, LookupSettings, QueuedWordLookup, WordLookup};
 use shibui_vocab_data::scraper::page_scraper::PageScraper;
-use shibui_vocab_data::scraper::{CambridgeDictionaryScraper, CollinsScraper, DictionaryComScraper, MerriamWebsterScraper, OxfordScraper, WiktionaryScraper, WordDefinition};
+use shibui_vocab_data::scraper::{CambridgeDictionaryScraper, CambridgeViScraper, CollinsScraper, DictionaryComScraper, MerriamWebsterScraper, OxfordScraper, WiktionaryScraper, WiktionaryViScraper, VdictScraper, WordDefinition};
 use shibui_vocab_data::utils::http_request::ChallengeHttpRequestMaker;
 use shibui_vocab_data::utils::html_parser::HtmlParser;
 use shibui_vocab_data::utils::http_request::HttpRequestMaker;
@@ -26,6 +26,22 @@ async fn main() {
         .unwrap_or_else(|_| "./html_storage_wiktionary".to_string());
     println!("Storing fetched Wiktionary HTML under {wiktionary_storage_dir}");
     let wiktionary = Arc::new(PageFetcher::new(WiktionaryScraper::new(wiktionary_storage_dir)));
+
+    let wiktionary_vi_storage_dir = std::env::var("WIKTIONARY_VI_HTML_STORAGE_DIR")
+        .unwrap_or_else(|_| "./html_storage_wiktionary_vi".to_string());
+    println!("Storing fetched Vietnamese Wiktionary HTML under {wiktionary_vi_storage_dir}");
+    let wiktionary_vi = Arc::new(PageFetcher::new(WiktionaryViScraper::new(wiktionary_vi_storage_dir)));
+
+    let vdict_storage_dir =
+        std::env::var("VDICT_HTML_STORAGE_DIR").unwrap_or_else(|_| "./html_storage_vdict".to_string());
+    println!("Storing fetched vdict HTML under {vdict_storage_dir}");
+    let vdict = Arc::new(PageFetcher::new(VdictScraper::new(vdict_storage_dir)));
+
+    let cambridge_vi_storage_dir = std::env::var("CAMBRIDGE_VI_HTML_STORAGE_DIR")
+        .unwrap_or_else(|_| "./html_storage_cambridge_vi".to_string());
+    println!("Storing fetched Cambridge English-Vietnamese HTML under {cambridge_vi_storage_dir}");
+    let cambridge_vi = Arc::new(SessionPageFetcher::new(CambridgeViScraper::new(cambridge_vi_storage_dir)));
+    cambridge_vi.start_session().await;
 
     let oxford_storage_dir =
         std::env::var("OXFORD_HTML_STORAGE_DIR").unwrap_or_else(|_| "./html_storage_oxford".to_string());
@@ -53,6 +69,9 @@ async fn main() {
     let lookups: HashMap<String, Box<dyn WordLookup>> = HashMap::from([
         (routes::cambridge_dic::DEFAULT_SOURCE.to_owned(), Box::new(QueuedWordLookup::start(fetcher, settings)) as Box<dyn WordLookup>),
         ("wiktionary".to_owned(), Box::new(QueuedWordLookup::start(wiktionary, settings)) as Box<dyn WordLookup>),
+        ("wiktionary-vi".to_owned(), Box::new(QueuedWordLookup::start(wiktionary_vi, settings)) as Box<dyn WordLookup>),
+        ("vdict".to_owned(), Box::new(QueuedWordLookup::start(vdict, settings)) as Box<dyn WordLookup>),
+        ("cambridge-vi".to_owned(), Box::new(QueuedWordLookup::start(cambridge_vi, settings)) as Box<dyn WordLookup>),
         ("oxford".to_owned(), Box::new(QueuedWordLookup::start(oxford, settings)) as Box<dyn WordLookup>),
         ("collins".to_owned(), Box::new(QueuedWordLookup::start(collins, settings)) as Box<dyn WordLookup>),
         ("dictionary-com".to_owned(), Box::new(QueuedWordLookup::start(dictionary_com, settings)) as Box<dyn WordLookup>),
