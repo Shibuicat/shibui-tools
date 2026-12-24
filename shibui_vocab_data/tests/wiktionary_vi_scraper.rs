@@ -109,3 +109,57 @@ async fn the_kept_fragment_is_stored_and_used_instead_of_a_second_request() {
     assert_eq!(maker.requested().len(), 1);
     assert_eq!(again.word, "advocate");
 }
+
+const LOWER_URL: &str = "https://vi.wiktionary.org/api/rest_v1/page/html/saturday";
+const UPPER_URL: &str = "https://vi.wiktionary.org/api/rest_v1/page/html/Saturday";
+
+fn saturday_html() -> String {
+    std::fs::read_to_string("tests/fixtures/wiktionary_vi_saturday.html").unwrap()
+}
+
+#[tokio::test]
+async fn a_word_missing_in_lower_case_is_tried_capitalised() {
+    let (scraper, maker, _) =
+        scraper("capital", &[(LOWER_URL, Canned::NotFound), (UPPER_URL, Canned::Html(saturday_html()))]);
+
+    let definition = scraper.fetch_or_capitalized("saturday").await.unwrap().unwrap();
+
+    assert_eq!(definition.word, "Saturday");
+    assert_eq!(maker.requested(), vec![LOWER_URL.to_owned(), UPPER_URL.to_owned()]);
+}
+
+#[tokio::test]
+async fn a_word_found_in_lower_case_is_not_tried_again() {
+    let (scraper, maker, _) = scraper("lower", &[(URL, Canned::Html(entry_html()))]);
+
+    scraper.fetch_or_capitalized("advocate").await.unwrap().unwrap();
+
+    assert_eq!(maker.requested(), vec![URL.to_owned()]);
+}
+
+#[tokio::test]
+async fn a_word_missing_in_both_cases_is_not_found_after_two_requests() {
+    let (scraper, maker, _) = scraper("both", &[]);
+
+    assert!(scraper.fetch_or_capitalized("zzzzqx").await.unwrap().is_none());
+    assert_eq!(maker.requested().len(), 2);
+}
+
+#[tokio::test]
+async fn a_network_failure_on_the_lower_case_request_is_an_error_not_a_second_try() {
+    let (scraper, maker, _) = scraper("broke", &[(LOWER_URL, Canned::Broken)]);
+
+    assert!(scraper.fetch_or_capitalized("saturday").await.is_err());
+    assert_eq!(maker.requested().len(), 1);
+}
+
+#[tokio::test]
+async fn the_page_found_capitalised_is_cached_so_the_next_lookup_needs_no_request() {
+    let (scraper, maker, _) =
+        scraper("capcache", &[(LOWER_URL, Canned::NotFound), (UPPER_URL, Canned::Html(saturday_html()))]);
+
+    scraper.fetch_or_capitalized("saturday").await.unwrap().unwrap();
+    scraper.fetch_or_capitalized("saturday").await.unwrap().unwrap();
+
+    assert_eq!(maker.requested().len(), 2);
+}

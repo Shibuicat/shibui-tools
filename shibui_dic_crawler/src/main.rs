@@ -30,7 +30,7 @@ async fn main() {
     let wiktionary_vi_storage_dir = std::env::var("WIKTIONARY_VI_HTML_STORAGE_DIR")
         .unwrap_or_else(|_| "./html_storage_wiktionary_vi".to_string());
     println!("Storing fetched Vietnamese Wiktionary HTML under {wiktionary_vi_storage_dir}");
-    let wiktionary_vi = Arc::new(PageFetcher::new(WiktionaryViScraper::new(wiktionary_vi_storage_dir)));
+    let wiktionary_vi = Arc::new(CapitalizedPageFetcher::new(WiktionaryViScraper::new(wiktionary_vi_storage_dir)));
 
     let vdict_storage_dir =
         std::env::var("VDICT_HTML_STORAGE_DIR").unwrap_or_else(|_| "./html_storage_vdict".to_string());
@@ -113,6 +113,34 @@ where
 {
     fn fetch(&self, word: &str) -> impl Future<Output = anyhow::Result<Option<WordDefinition>>> + Send {
         self.scraper.fetch(word)
+    }
+
+    fn rotate_session(&self) -> impl Future<Output = ()> + Send {
+        async {}
+    }
+
+    fn release_session(&self) -> impl Future<Output = ()> + Send {
+        async {}
+    }
+}
+
+pub struct CapitalizedPageFetcher<R, P> {
+    scraper: PageScraper<R, P>,
+}
+
+impl<R, P> CapitalizedPageFetcher<R, P> {
+    pub fn new(scraper: PageScraper<R, P>) -> Self {
+        Self { scraper }
+    }
+}
+
+impl<R, P> LookupBackend for CapitalizedPageFetcher<R, P>
+where
+    R: HttpRequestMaker + Send + Sync + 'static,
+    P: HtmlParser<Output = WordDefinition> + Send + Sync + 'static,
+{
+    fn fetch(&self, word: &str) -> impl Future<Output = anyhow::Result<Option<WordDefinition>>> + Send {
+        self.scraper.fetch_or_capitalized(word)
     }
 
     fn rotate_session(&self) -> impl Future<Output = ()> + Send {

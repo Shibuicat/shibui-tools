@@ -238,3 +238,11 @@ fn a_headword_inside_an_inline_inflection_span_is_found() {
     assert_eq!(quixotic["word"], "quixotic");
     assert_eq!(meanings(&quixotic, 0)[0]["explanation"], "Hào hiệp viển vông, như Đông-ki-sốt.");
 }
+
+#[test]
+fn a_capitalised_headword_is_read_as_it_is_written_on_the_page() {
+    let saturday = parse_fixture("saturday");
+
+    assert_eq!(saturday["word"], "Saturday");
+    assert!(!meanings(&saturday, 0).is_empty());
+}

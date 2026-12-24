@@ -121,3 +121,16 @@ fn the_kept_page_reads_back_to_the_same_result() {
     assert!(kept.len() < fixture("bear").len());
     assert_eq!(serde_json::to_value(parse(&kept).unwrap()).unwrap(), serde_json::to_value(&parsed).unwrap());
 }
+
+#[test]
+fn an_entry_with_only_a_vietnamese_translation_and_no_english_definition_is_kept() {
+    let probably = parse_fixture("probably");
+
+    let first = &meanings(&probably, 0)[0];
+
+    assert_eq!(probably["word"], "probably");
+    assert_eq!(class_names(&probably), vec!["Adverb"]);
+    assert_eq!(first["explanation"], "có khả năng");
+    assert!(first.get("notes").is_none());
+    assert_eq!(first["examples"][0]["text"], "I’ll probably telephone you this evening.");
+}

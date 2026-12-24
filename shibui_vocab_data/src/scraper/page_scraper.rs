@@ -93,6 +93,25 @@ impl<R: HttpRequestMaker, P: HtmlParser<Output = WordDefinition>> PageScraper<R,
     }
 }
 
+impl<R: HttpRequestMaker, P: HtmlParser<Output = WordDefinition>> PageScraper<R, P> {
+    pub async fn fetch_or_capitalized(&self, word: &str) -> anyhow::Result<Option<WordDefinition>> {
+        match self.fetch(word).await? {
+            Some(found) => Ok(Some(found)),
+            None => match capitalized(word) {
+                Some(variant) => self.fetch(&variant).await,
+                None => Ok(None),
+            },
+        }
+    }
+}
+
+fn capitalized(word: &str) -> Option<String> {
+    let mut characters = word.chars();
+    let first = characters.next()?;
+    let upper = first.to_uppercase().collect::<String>();
+    (upper != first.to_string()).then(|| format!("{upper}{}", characters.as_str()))
+}
+
 pub fn percent_encode(text: &str) -> String {
     text.bytes()
         .map(|byte| match byte {

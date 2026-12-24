@@ -84,7 +84,9 @@ fn meanings_of(scope: ElementRef) -> Vec<WordExplanation> {
 }
 
 pub fn meaning_of(block: ElementRef) -> Option<WordExplanation> {
-    let definition = select_first(block, "div.def")?;
+    let Some(definition) = select_first(block, "div.def") else {
+        return translation_only(block);
+    };
     let explanation = text_without(definition, &is_label_only)
         .trim_end_matches(':')
         .trim()
@@ -108,6 +110,13 @@ pub fn meaning_of(block: ElementRef) -> Option<WordExplanation> {
         ..WordExplanation::new(explanation, Vec::new())
     });
     meaning.map(|meaning| vietnamese_headline(block, meaning))
+}
+
+fn translation_only(block: ElementRef) -> Option<WordExplanation> {
+    non_empty_text(select_first(block, "span.trans[lang=\"vi\"]")).map(|translation| WordExplanation {
+        examples: examples_of(block),
+        ..WordExplanation::new(translation, Vec::new())
+    })
 }
 
 fn vietnamese_headline(block: ElementRef, meaning: WordExplanation) -> WordExplanation {
