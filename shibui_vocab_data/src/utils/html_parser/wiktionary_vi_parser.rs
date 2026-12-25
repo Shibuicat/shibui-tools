@@ -44,6 +44,13 @@ pub struct WiktionaryViHtmlParser;
 impl HtmlParser for WiktionaryViHtmlParser {
     type Output = WordDefinition;
 
+    fn parse_for(&self, requested_word: &str, html_content: &str) -> anyhow::Result<Self::Output> {
+        self.parse(html_content).map(|definition| match definition.word.is_empty() {
+            true => WordDefinition { word: requested_word.to_owned(), ..definition },
+            false => definition,
+        })
+    }
+
     fn parse(&self, html_content: &str) -> anyhow::Result<Self::Output> {
         let document = Html::parse_document(html_content);
         let Some(english) = english_section(&document) else {

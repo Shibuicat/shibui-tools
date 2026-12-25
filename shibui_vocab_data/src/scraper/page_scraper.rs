@@ -36,7 +36,7 @@ impl<R: HttpRequestMaker, P: HtmlParser<Output = WordDefinition>> PageScraper<R,
     }
 
     fn parse_result(&self, word: &str, html: &str) -> anyhow::Result<Option<WordDefinition>> {
-        match self.html_parser.parse(html) {
+        match self.html_parser.parse_for(word, html) {
             Ok(result) => Ok(Some(result)),
             Err(err) if err.downcast_ref::<WordNotFoundError>().is_some() => {
                 eprintln!("{word} doesn't exist: {err}");

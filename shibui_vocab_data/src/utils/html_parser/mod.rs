@@ -43,6 +43,10 @@ impl std::error::Error for WordNotFoundError {}
 pub trait HtmlParser {
     type Output;
     fn parse(&self, html_content: &str) -> anyhow::Result<Self::Output>;
+
+    fn parse_for(&self, _requested_word: &str, html_content: &str) -> anyhow::Result<Self::Output> {
+        self.parse(html_content)
+    }
 }
 
 pub fn parse_by_source(source: &str, html: &str) -> anyhow::Result<crate::scraper::WordDefinition> {

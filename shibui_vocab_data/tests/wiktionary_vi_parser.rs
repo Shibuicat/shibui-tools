@@ -246,3 +246,21 @@ fn a_capitalised_headword_is_read_as_it_is_written_on_the_page() {
     assert_eq!(saturday["word"], "Saturday");
     assert!(!meanings(&saturday, 0).is_empty());
 }
+
+#[test]
+fn headword_falls_back_to_the_requested_word_when_the_entry_has_no_headword_line() {
+    let html = fixture("crime");
+    assert_eq!(parse(&html).unwrap().word, "");
+
+    let definition = serde_json::to_value(WiktionaryViHtmlParser.parse_for("crime", &html).unwrap()).unwrap();
+
+    assert_eq!(definition["word"], "crime");
+    assert!(!meanings(&definition, 0).is_empty());
+}
+
+#[test]
+fn headword_line_wins_over_the_requested_word() {
+    let html = fixture("advocate");
+
+    assert_eq!(WiktionaryViHtmlParser.parse_for("anything", &html).unwrap().word, "advocate");
+}
